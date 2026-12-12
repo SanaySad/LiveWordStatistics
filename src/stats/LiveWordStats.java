@@ -3,6 +3,7 @@ package stats;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import ds.DynamicArray;
 
 /**
  * YOUR CLASS: the words of the document and how many times each one is used.
@@ -12,12 +13,12 @@ public class LiveWordStats implements WordStats {
 
     // TODO: your own fields, nested classes and private helper methods (no java.util collections). 
     private class Node{
-        private char character;
+        private Character character;
         private Entry entry;
         private Node[] children;
 
 
-        public Node(char letter){
+        public Node(Character letter){
             character = letter;
             children = new Node[36];
             entry = null;
@@ -40,12 +41,13 @@ public class LiveWordStats implements WordStats {
     private int size;
     private int total;
     private Node root;
-
+    private HeapTree heap;
 
     public LiveWordStats() {
         size = 0;
         total = 0;
         root = new Node(null);
+        heap = new HeapTree();
     }
     //-----------------------helper method-----------------
     private int indexOf(char c) {
@@ -90,13 +92,13 @@ public class LiveWordStats implements WordStats {
             if(i == word.length() - 1){
                 if(node.entry != null){
                     node.entry.count++;
-                    //sort heap
+                    heap.upHeap(node.entry.heapIndex);
                 }
                 else{
                     Entry newEntry = new Entry(word);
                     node.entry = newEntry;
+                    heap.add(newEntry);
                     size++;
-                    //add andd sort heap
                 }
             }
             
@@ -113,7 +115,7 @@ public class LiveWordStats implements WordStats {
       for(int i = 0; i < word.length(); i++){
 
         char letter = word.charAt(i);
-        index = indexOf(letter);
+        int index = indexOf(letter);
         if(node.children[index] == null)
             throw new NoSuchElementException("doesn't exist");
 
@@ -124,8 +126,10 @@ public class LiveWordStats implements WordStats {
                 throw new NoSuchElementException("doesn't exist");
 
             node.entry.count--;
+            heap.downHeap(node.entry.heapIndex);
             if(node.entry.count == 0){
-                //remove from heap
+                heap.remove(node.entry.heapIndex);
+                node.entry = null;
                 size--;
             }
             total--;
@@ -140,20 +144,20 @@ public class LiveWordStats implements WordStats {
         Node node = root;
         for(int i = 0; i < word.length(); i++ ){
             char letter = word.charAt(i);
-            index = indexOf(letter);
+            int index = indexOf(letter);
             if(node.children[index]== null)
-                return 0;
+                break;
 
             node = node.children[index];
             
             if(i == word.length() - 1){
                 if(node.entry == null)
-                    return 0;
+                    break;
 
                 return node.entry.count;
             } 
-
         }
+        return 0;
     }
 
     @Override
@@ -193,6 +197,65 @@ public class LiveWordStats implements WordStats {
         public WordCount next() {
             // TODO
             throw new UnsupportedOperationException("not implemented yet");
+        }
+    }
+
+    private class HeapTree{
+        private DynamicArray<Entry> heap;
+        public HeapTree(){
+            heap = new DynamicArray<>();
+        }
+        public void add(Entry entry){
+            heap.addLast(entry);
+            entry.heapIndex = heap.size() - 1;
+            upHeap(heap.size() - 1);
+        }
+        public void upHeap(int index){
+            while(index > 0){
+                int parentIndex = (index - 1) / 2;
+                if(heap.get(index).count <= heap.get(parentIndex).count) break;
+                swap(index, parentIndex);
+                index = parentIndex;
+            }
+        }
+        public void downHeap(int index){
+            int size = heap.size();
+            while(2 * index + 1 < size){
+                int leftChildIndex = 2 * index + 1;
+                int rightChildIndex = 2 * index + 2;
+                int largestIndex = index;
+
+                if(leftChildIndex < size && heap.get(leftChildIndex).count > heap.get(largestIndex).count){
+                    largestIndex = leftChildIndex;
+                }
+                if(rightChildIndex < size && heap.get(rightChildIndex).count > heap.get(largestIndex).count){
+                    largestIndex = rightChildIndex;
+                }
+                if(largestIndex == index) break;
+                swap(index, largestIndex);
+                index = largestIndex;
+            }
+        }
+        private void swap(int index1, int index2){
+            Entry temp = heap.get(index1);
+            heap.set(index1, heap.get(index2));
+            heap.set(index2, temp);
+            heap.get(index1).heapIndex = index1;
+            heap.get(index2).heapIndex = index2;
+        }
+        public void remove(int index){
+            int lastIndex = heap.size() - 1;
+            if(index != lastIndex){
+                swap(index, lastIndex);
+                heap.remove(lastIndex);
+                downHeap(index);
+            }
+            else{
+                heap.remove(lastIndex);
+            }
+        }
+        public int size(){
+            return heap.size();
         }
     }
 }
