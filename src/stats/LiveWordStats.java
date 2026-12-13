@@ -11,7 +11,6 @@ import ds.DynamicArray;
  */
 public class LiveWordStats implements WordStats {
 
-    // TODO: your own fields, nested classes and private helper methods (no java.util collections). 
     private class Node{
         private Character character;
         private Entry entry;
@@ -182,80 +181,119 @@ public class LiveWordStats implements WordStats {
      * It only reads the structure; it never changes it.
      */
     private class OrderIterator implements Iterator<WordCount> {
+        HeapTree candidatesHeap;
 
         OrderIterator() {
-            // TODO: initialise your fields
+            candidatesHeap = new HeapTree();
+            if(heap.size() > 0){
+                candidatesHeap.add(heap.data.get(0));
+            }
         }
 
         @Override
         public boolean hasNext() {
-            // TODO
-            throw new UnsupportedOperationException("not implemented yet");
+            if(candidatesHeap.size() > 0) return true;
+            else return false;
         }
 
         @Override
         public WordCount next() {
-            // TODO
-            throw new UnsupportedOperationException("not implemented yet");
+            if(!hasNext()) throw new NoSuchElementException("no more elements");
+            Entry entry = candidatesHeap.data.get(0);
+            WordCount wordCount = new WordCount(entry.text, entry.count);
+            candidatesHeap.remove(0);
+
+            int leftChildIndex = 2 * entry.heapIndex + 1;
+            int rightChildIndex = 2 * entry.heapIndex + 2;
+
+            if(leftChildIndex < heap.size()){
+                candidatesHeap.add(heap.data.get(leftChildIndex));
+            }
+            if(rightChildIndex < heap.size()){
+                candidatesHeap.add(heap.data.get(rightChildIndex));
+            }
+
+            return wordCount;
         }
     }
 
     private class HeapTree{
-        private DynamicArray<Entry> heap;
+        private DynamicArray<Entry> data;
         public HeapTree(){
-            heap = new DynamicArray<>();
+            data = new DynamicArray<>();
         }
         public void add(Entry entry){
-            heap.addLast(entry);
-            entry.heapIndex = heap.size() - 1;
-            upHeap(heap.size() - 1);
+            data.addLast(entry);
+            entry.heapIndex = data.size() - 1;
+            upHeap(data.size() - 1);
         }
         public void upHeap(int index){
             while(index > 0){
                 int parentIndex = (index - 1) / 2;
-                if(heap.get(index).count <= heap.get(parentIndex).count) break;
+                if(data.get(index).count < data.get(parentIndex).count) break;
+                else if(data.get(index).count == data.get(parentIndex).count && isPriorAlphabetically(data.get(index).text, data.get(parentIndex).text)) break;
                 swap(index, parentIndex);
                 index = parentIndex;
             }
         }
         public void downHeap(int index){
-            int size = heap.size();
+            int size = data.size();
             while(2 * index + 1 < size){
                 int leftChildIndex = 2 * index + 1;
                 int rightChildIndex = 2 * index + 2;
                 int largestIndex = index;
 
-                if(leftChildIndex < size && heap.get(leftChildIndex).count > heap.get(largestIndex).count){
+                if(leftChildIndex < size && data.get(leftChildIndex).count > data.get(largestIndex).count){
                     largestIndex = leftChildIndex;
                 }
-                if(rightChildIndex < size && heap.get(rightChildIndex).count > heap.get(largestIndex).count){
+                else if(leftChildIndex < size && data.get(leftChildIndex).count == data.get(largestIndex).count && isPriorAlphabetically(data.get(largestIndex).text, data.get(leftChildIndex).text)){
+                    largestIndex = leftChildIndex;
+                }
+                if(rightChildIndex < size && data.get(rightChildIndex).count > data.get(largestIndex).count){
+                    largestIndex = rightChildIndex;
+                }
+                else if(rightChildIndex < size && data.get(rightChildIndex).count == data.get(largestIndex).count && isPriorAlphabetically(data.get(largestIndex).text, data.get(rightChildIndex).text)){
                     largestIndex = rightChildIndex;
                 }
                 if(largestIndex == index) break;
+
                 swap(index, largestIndex);
                 index = largestIndex;
             }
         }
         private void swap(int index1, int index2){
-            Entry temp = heap.get(index1);
-            heap.set(index1, heap.get(index2));
-            heap.set(index2, temp);
-            heap.get(index1).heapIndex = index1;
-            heap.get(index2).heapIndex = index2;
+            Entry temp = data.get(index1);
+            data.set(index1, data.get(index2));
+            data.set(index2, temp);
+            data.get(index1).heapIndex = index1;
+            data.get(index2).heapIndex = index2;
         }
         public void remove(int index){
-            int lastIndex = heap.size() - 1;
+            int lastIndex = data.size() - 1;
             if(index != lastIndex){
                 swap(index, lastIndex);
-                heap.remove(lastIndex);
-                downHeap(index);
+                data.remove(lastIndex);
+
+                if (index > 0 && data.get(index).count > data.get((int)(index - 1) / 2).count){
+                    upHeap(index);
+                }
+                else
+                    downHeap(index);
             }
             else{
-                heap.remove(lastIndex);
+                data.remove(lastIndex);
             }
         }
         public int size(){
-            return heap.size();
+            return data.size();
+        }
+
+        private boolean isPriorAlphabetically(String word1, String word2){
+            for(int i =0; i < Math.min(word1.length(), word2.length()); i++){
+                if(word1.charAt(i) < word2.charAt(i)) return true;
+                else if(word1.charAt(i) > word2.charAt(i)) return false;
+            }
+            return true;
         }
     }
 }
