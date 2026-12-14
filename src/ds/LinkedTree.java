@@ -7,26 +7,31 @@ import java.util.NoSuchElementException;
  * General tree on a linked structure (Goodrich 8.3.3).
  *
  * Rules (checked by SelfCheck):
- *  - addChild adds the new position as the LAST child of p;
- *  - remove(p) is allowed only if p has at most one child: that child takes p's place
- *    (same place among p's siblings; if p was the root, the child becomes the root);
- *    otherwise IllegalArgumentException. A removed position is no longer valid.
- *  - Time: root, parent, numChildren, isRoot, size, set, addRoot, addChild, remove: O(1);
- *    children(p): O(number of children); depth(p): O(depth);
- *    height(p): O(size of the subtree); every traversal: O(n) in total.
- *  - NO RECURSION in depth, height and the traversals: a tree may be 100 000 levels deep.
+ * - addChild adds the new position as the LAST child of p;
+ * - remove(p) is allowed only if p has at most one child: that child takes p's
+ * place
+ * (same place among p's siblings; if p was the root, the child becomes the
+ * root);
+ * otherwise IllegalArgumentException. A removed position is no longer valid.
+ * - Time: root, parent, numChildren, isRoot, size, set, addRoot, addChild,
+ * remove: O(1);
+ * children(p): O(number of children); depth(p): O(depth);
+ * height(p): O(size of the subtree); every traversal: O(n) in total.
+ * - NO RECURSION in depth, height and the traversals: a tree may be 100 000
+ * levels deep.
  *
- * You may use DynamicArray and LinkedPositionalList; java.util collections are not allowed.
+ * You may use DynamicArray and LinkedPositionalList; java.util collections are
+ * not allowed.
  */
 public class LinkedTree<E> implements Tree<E> {
 
     /** One position of the tree. */
     private static class Node<E> implements Position<E> {
         private E element;
-        private Node<E> parent;                                     // null for the root
+        private Node<E> parent; // null for the root
         private final PositionalList<Node<E>> children = new LinkedPositionalList<>();
-        private Position<Node<E>> inParent;      // this node's place in parent.children
-        private LinkedTree<E> owner;                                // null after removal
+        private Position<Node<E>> inParent; // this node's place in parent.children
+        private LinkedTree<E> owner; // null after removal
 
         Node(E element, Node<E> parent, LinkedTree<E> owner) {
             this.element = element;
@@ -146,7 +151,8 @@ public class LinkedTree<E> implements Tree<E> {
 
     @Override
     public int height(Position<E> p) {
-        // breadth-first, one level at a time: the number of levels below p is the height
+        // breadth-first, one level at a time: the number of levels below p is the
+        // height
         PositionalList<Node<E>> level = new LinkedPositionalList<>();
         level.addLast(validate(p));
         int h = -1;
@@ -165,7 +171,10 @@ public class LinkedTree<E> implements Tree<E> {
 
     // ------------------------------------------------------------ updates
 
-    /** Adds the root of an empty tree. @throws IllegalStateException if it has a root */
+    /**
+     * Adds the root of an empty tree. @throws IllegalStateException if it has a
+     * root
+     */
     public Position<E> addRoot(E e) {
         if (root != null) {
             throw new IllegalStateException("the tree already has a root");
@@ -194,6 +203,7 @@ public class LinkedTree<E> implements Tree<E> {
 
     /**
      * Removes p, which must have at most one child; that child takes p's place.
+     * 
      * @throws IllegalArgumentException if p has two or more children
      */
     public E remove(Position<E> p) {
@@ -211,7 +221,7 @@ public class LinkedTree<E> implements Tree<E> {
         } else if (child == null) {
             n.parent.children.remove(n.inParent);
         } else {
-            n.parent.children.set(n.inParent, child);      // the child takes p's place
+            n.parent.children.set(n.inParent, child); // the child takes p's place
             child.inParent = n.inParent;
             child.parent = n.parent;
         }
@@ -220,11 +230,12 @@ public class LinkedTree<E> implements Tree<E> {
         n.element = null;
         n.parent = null;
         n.inParent = null;
-        n.owner = null;                                    // p is not valid any more
+        n.owner = null; // p is not valid any more
         return old;
     }
 
-    // -------------------------------------------------------- traversals (no recursion)
+    // -------------------------------------------------------- traversals (no
+    // recursion)
 
     @Override
     public Iterator<E> iterator() {
@@ -276,7 +287,8 @@ public class LinkedTree<E> implements Tree<E> {
 
     @Override
     public Iterable<Position<E>> postorder() {
-        // root-first walk that visits children right-to-left, written backwards = postorder
+        // root-first walk that visits children right-to-left, written backwards =
+        // postorder
         DynamicArray<Node<E>> stack = new DynamicArray<>();
         DynamicArray<Position<E>> reversed = new DynamicArray<>();
         if (root != null) {

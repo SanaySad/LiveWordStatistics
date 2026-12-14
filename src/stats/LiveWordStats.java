@@ -6,11 +6,12 @@ import ds.DynamicArray;
 
 /**
  * YOUR CLASS: the words of the document and how many times each one is used.
- * The exact behaviour and the time target of every method are written in WordStats.
+ * The exact behaviour and the time target of every method are written in
+ * WordStats.
  */
 public class LiveWordStats implements WordStats {
 
-    private class Node{
+    private class Node {
         private Character character;
         private Node parent;
         private int index;
@@ -18,8 +19,7 @@ public class LiveWordStats implements WordStats {
         private Entry entry;
         private Node[] children;
 
-
-        public Node(Character letter, Node parentNode, int index){
+        public Node(Character letter, Node parentNode, int index) {
             character = letter;
             children = new Node[36];
             entry = null;
@@ -29,12 +29,13 @@ public class LiveWordStats implements WordStats {
         }
 
     }
-    private class Entry{
+
+    private class Entry {
         private int count;
         private String text;
         private int heapIndex;
 
-        public Entry(String word){
+        public Entry(String word) {
             count = 1;
             heapIndex = -1;
             text = word;
@@ -53,16 +54,17 @@ public class LiveWordStats implements WordStats {
         root = new Node(null, null, -1);
         heap = new HeapTree();
     }
-    //-----------------------helper method-----------------
+
+    // -----------------------helper method-----------------
     private int indexOf(char c) {
         if (c >= '0' && c <= '9') {
-            return c - '0';          // '0' -> 0 ... '9' -> 9
+            return c - '0'; // '0' -> 0 ... '9' -> 9
         }
-        return c - 'a' + 10;         // 'a' -> 10 ... 'z' -> 35
+        return c - 'a' + 10; // 'a' -> 10 ... 'z' -> 35
     }
 
     private void isValid(String word) {
-        if (word == null || word.isEmpty()) 
+        if (word == null || word.isEmpty())
             throw new IllegalArgumentException("invalid word");
         for (int i = 0; i < word.length(); i++) {
             char c = word.charAt(i);
@@ -73,17 +75,15 @@ public class LiveWordStats implements WordStats {
         }
     }
 
-    private boolean before(Entry first, Entry second){
-        if(first.count > second.count)
+    private boolean before(Entry first, Entry second) {
+        if (first.count > second.count)
             return true;
-        if(first.count == second.count){
-            if(first.text.compareTo(second.text) < 0)
+        if (first.count == second.count) {
+            if (first.text.compareTo(second.text) < 0)
                 return true;
         }
         return false;
-        }
-
-
+    }
 
     @Override
     public void add(String word) {
@@ -91,25 +91,25 @@ public class LiveWordStats implements WordStats {
         Node node = root;
         int index;
 
-        for(int i = 0; i < word.length(); i++ ){
+        for (int i = 0; i < word.length(); i++) {
             char letter = word.charAt(i);
             index = indexOf(letter);
-            if(node.children[index] == null){
-                Node newNode = new Node(letter, node, index); 
+
+            if (node.children[index] == null) {
+                Node newNode = new Node(letter, node, index);
+
                 node.children[index] = newNode;
-                node.childCount++;                     
+                node.childCount++;
                 node = newNode;
-            }
-            else{
+            } else {
                 node = node.children[index];
             }
 
-            if(i == word.length() - 1){
-                if(node.entry != null){
+            if (i == word.length() - 1) {
+                if (node.entry != null) {
                     node.entry.count++;
                     heap.upHeap(node.entry.heapIndex);
-                }
-                else{
+                } else {
                     Entry newEntry = new Entry(word);
                     node.entry = newEntry;
                     heap.add(newEntry);
@@ -120,8 +120,8 @@ public class LiveWordStats implements WordStats {
         total++;
     }
 
-    private void cutBranch(Node node){
-        while(node != root && node.childCount == 0 && node.entry == null){
+    private void cutBranch(Node node) {
+        while (node != root && node.childCount == 0 && node.entry == null) {
             Node parent = node.parent;
             parent.children[node.index] = null;
             parent.childCount--;
@@ -131,57 +131,56 @@ public class LiveWordStats implements WordStats {
 
     @Override
     public void remove(String word) {
-      isValid(word);
-      Node node = root;
-      for(int i = 0; i < word.length(); i++){
+        isValid(word);
+        Node node = root;
+        for (int i = 0; i < word.length(); i++) {
 
-        char letter = word.charAt(i);
-        int index = indexOf(letter);
-        if(node.children[index] == null)
-            throw new NoSuchElementException("doesn't exist");
-
-        node = node.children[index];
-            
-        if(i == word.length() - 1){
-            if(node.entry == null)
+            char letter = word.charAt(i);
+            int index = indexOf(letter);
+            if (node.children[index] == null)
                 throw new NoSuchElementException("doesn't exist");
 
-            node.entry.count--;
-            if(node.entry.count == 0){
-                heap.remove(node.entry.heapIndex);
-                node.entry = null;
-                size--;
-                cutBranch(node);
-                
-            }
-            else{
+            node = node.children[index];
 
-                heap.downHeap(node.entry.heapIndex);
+            if (i == word.length() - 1) {
+                if (node.entry == null)
+                    throw new NoSuchElementException("doesn't exist");
+
+                node.entry.count--;
+                if (node.entry.count == 0) {
+                    heap.remove(node.entry.heapIndex);
+                    node.entry = null;
+                    size--;
+                    cutBranch(node);
+
+                } else {
+
+                    heap.downHeap(node.entry.heapIndex);
+                }
+                total--;
             }
-            total--;
+
         }
-
-      }
     }
 
     @Override
     public int count(String word) {
         isValid(word);
         Node node = root;
-        for(int i = 0; i < word.length(); i++ ){
+        for (int i = 0; i < word.length(); i++) {
             char letter = word.charAt(i);
             int index = indexOf(letter);
-            if(node.children[index]== null)
+            if (node.children[index] == null)
                 break;
 
             node = node.children[index];
-            
-            if(i == word.length() - 1){
-                if(node.entry == null)
+
+            if (i == word.length() - 1) {
+                if (node.entry == null)
                     break;
 
                 return node.entry.count;
-            } 
+            }
         }
         return 0;
     }
@@ -201,7 +200,8 @@ public class LiveWordStats implements WordStats {
         return new OrderIterator();
     }
 
-    // ------------------------------------------------------------ the list in order
+    // ------------------------------------------------------------ the list in
+    // order
 
     /**
      * Gives the words in the order of the list, one row for each call of next().
@@ -212,20 +212,27 @@ public class LiveWordStats implements WordStats {
 
         OrderIterator() {
             candidatesHeap = new HeapTree();
-            if(heap.size() > 0){
-                candidatesHeap.add(heap.data.get(0));
+            if (heap.size() > 0) {
+                Entry newEntry = new Entry(heap.data.get(0).text);
+                newEntry.count = heap.data.get(0).count;
+                newEntry.heapIndex = heap.data.get(0).heapIndex;
+
+                candidatesHeap.add(newEntry);
             }
         }
 
         @Override
         public boolean hasNext() {
-            if(candidatesHeap.size() > 0) return true;
-            else return false;
+            if (candidatesHeap.size() > 0)
+                return true;
+            else
+                return false;
         }
 
         @Override
         public WordCount next() {
-            if(!hasNext()) throw new NoSuchElementException("no more elements");
+            if (!hasNext())
+                throw new NoSuchElementException("no more elements");
             Entry entry = candidatesHeap.data.get(0);
             WordCount wordCount = new WordCount(entry.text, entry.count);
             candidatesHeap.remove(0);
@@ -233,55 +240,74 @@ public class LiveWordStats implements WordStats {
             int leftChildIndex = 2 * entry.heapIndex + 1;
             int rightChildIndex = 2 * entry.heapIndex + 2;
 
-            if(leftChildIndex < heap.size()){
-                candidatesHeap.add(heap.data.get(leftChildIndex));
+            if (leftChildIndex < heap.size()) {
+                Entry leftChild = new Entry(heap.data.get(leftChildIndex).text);
+                leftChild.count = heap.data.get(leftChildIndex).count;
+                leftChild.heapIndex = heap.data.get(leftChildIndex).heapIndex;
+
+                candidatesHeap.add(leftChild);
             }
-            if(rightChildIndex < heap.size()){
-                candidatesHeap.add(heap.data.get(rightChildIndex));
+
+            if (rightChildIndex < heap.size()) {
+                Entry rightChild = new Entry(heap.data.get(rightChildIndex).text);
+                rightChild.count = heap.data.get(rightChildIndex).count;
+                rightChild.heapIndex = heap.data.get(rightChildIndex).heapIndex;
+
+                candidatesHeap.add(rightChild);
             }
 
             return wordCount;
         }
     }
 
-    private class HeapTree{
+    // ------------------------------HeapTree---------------------------
+    private class HeapTree {
         private DynamicArray<Entry> data;
-        public HeapTree(){
+
+        public HeapTree() {
             data = new DynamicArray<>();
         }
-        public void add(Entry entry){
+
+        public void add(Entry entry) {
             data.addLast(entry);
             entry.heapIndex = data.size() - 1;
             upHeap(data.size() - 1);
         }
-        public void upHeap(int index){
-            while(index > 0){
+
+        public void upHeap(int index) {
+            while (index > 0) {
                 int parentIndex = (index - 1) / 2;
-                if(!before(data.get(index), data.get(parentIndex))) break;
+
+                if (!before(data.get(index), data.get(parentIndex)))
+                    break;
+
                 swap(index, parentIndex);
                 index = parentIndex;
             }
         }
-        public void downHeap(int index){
+
+        public void downHeap(int index) {
             int size = data.size();
-            while(2 * index + 1 < size){
-            int leftChildIndex = 2 * index + 1;
-            int rightChildIndex = 2 * index + 2;
-            int best = index;
+            while (2 * index + 1 < size) {
+                int leftChildIndex = 2 * index + 1;
+                int rightChildIndex = 2 * index + 2;
+                int best = index;
 
-            if(before(data.get(leftChildIndex), data.get(best))){
-                best = leftChildIndex;
-            }
-            if(rightChildIndex < size && before(data.get(rightChildIndex), data.get(best))){
-                best = rightChildIndex;
-            }
-            if(best == index) break;
+                if (before(data.get(leftChildIndex), data.get(best))) {
+                    best = leftChildIndex;
+                }
+                if (rightChildIndex < size && before(data.get(rightChildIndex), data.get(best))) {
+                    best = rightChildIndex;
+                }
+                if (best == index)
+                    break;
 
-            swap(index, best);
-            index = best;
+                swap(index, best);
+                index = best;
+            }
         }
-    }
-        private void swap(int index1, int index2){
+
+        private void swap(int index1, int index2) {
             Entry temp = data.get(index1);
             data.set(index1, data.get(index2));
             data.set(index2, temp);
@@ -289,31 +315,32 @@ public class LiveWordStats implements WordStats {
             data.get(index2).heapIndex = index2;
         }
 
-        public void remove(int index){
+        public void remove(int index) {
             int lastIndex = data.size() - 1;
-            if(index != lastIndex){
+            if (index != lastIndex) {
                 swap(index, lastIndex);
                 data.remove(lastIndex);
 
                 upHeap(index);
                 downHeap(index);
-            }
-            else{
+            } else {
                 data.remove(lastIndex);
             }
         }
 
-        public int size(){
+        public int size() {
             return data.size();
         }
     }
 
-        /*private boolean isPriorAlphabetically(String word1, String word2){
-            for(int i =0; i < Math.min(word1.length(), word2.length()); i++){
-                if(word1.charAt(i) < word2.charAt(i)) return true;
-                else if(word1.charAt(i) > word2.charAt(i)) return false;
-            }
-            return true;
-        }*/
+    /*
+     * private boolean isPriorAlphabetically(String word1, String word2){
+     * for(int i =0; i < Math.min(word1.length(), word2.length()); i++){
+     * if(word1.charAt(i) < word2.charAt(i)) return true;
+     * else if(word1.charAt(i) > word2.charAt(i)) return false;
+     * }
+     * return true;
+     * }
+     */
 
 }
