@@ -4,11 +4,7 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 import ds.DynamicArray;
 
-/**
- * YOUR CLASS: the words of the document and how many times each one is used.
- * The exact behaviour and the time target of every method are written in
- * WordStats.
- */
+
 public class LiveWordStats implements WordStats {
 
     private class Node {
@@ -34,13 +30,14 @@ public class LiveWordStats implements WordStats {
         private int count;
         private String text;
         private int heapIndex;
+        private int mainIndex;
 
         public Entry(String word) {
             count = 1;
             heapIndex = -1;
+            mainIndex = -1;
             text = word;
         }
-
     }
 
     private int size;
@@ -85,6 +82,17 @@ public class LiveWordStats implements WordStats {
         return false;
     }
 
+    private void cutBranch(Node node) {
+        while (node != root && node.childCount == 0 && node.entry == null) {
+            Node parent = node.parent;
+            parent.children[node.index] = null;
+            parent.childCount--;
+            node = parent;
+        }
+    }
+    
+    //---------------------------------------------------------------------------------------------------
+
     @Override
     public void add(String word) {
         isValid(word);
@@ -120,14 +128,6 @@ public class LiveWordStats implements WordStats {
         total++;
     }
 
-    private void cutBranch(Node node) {
-        while (node != root && node.childCount == 0 && node.entry == null) {
-            Node parent = node.parent;
-            parent.children[node.index] = null;
-            parent.childCount--;
-            node = parent;
-        }
-    }
 
     @Override
     public void remove(String word) {
@@ -200,26 +200,19 @@ public class LiveWordStats implements WordStats {
         return new OrderIterator();
     }
 
-    // ------------------------------------------------------------ the list in
-    // order
-
-    /**
-     * Gives the words in the order of the list, one row for each call of next().
-     * It only reads the structure; it never changes it.
-     */
     private class OrderIterator implements Iterator<WordCount> {
         HeapTree candidatesHeap;
 
         OrderIterator() {
             candidatesHeap = new HeapTree();
             if (heap.size() > 0) {
-                Entry newEntry = new Entry(heap.data.get(0).text);
-                newEntry.count = heap.data.get(0).count;
-                newEntry.heapIndex = heap.data.get(0).heapIndex;
+            Entry newEntry = new Entry(heap.data.get(0).text);
+            newEntry.count = heap.data.get(0).count;
+            newEntry.mainIndex = 0;
 
-                candidatesHeap.add(newEntry);
-            }
+            candidatesHeap.add(newEntry);
         }
+    }
 
         @Override
         public boolean hasNext() {
@@ -232,33 +225,32 @@ public class LiveWordStats implements WordStats {
         @Override
         public WordCount next() {
             if (!hasNext())
-                throw new NoSuchElementException("no more elements");
+            throw new NoSuchElementException("no more elements");
             Entry entry = candidatesHeap.data.get(0);
             WordCount wordCount = new WordCount(entry.text, entry.count);
+            int mainIndex = entry.mainIndex;
             candidatesHeap.remove(0);
 
-            int leftChildIndex = 2 * entry.heapIndex + 1;
-            int rightChildIndex = 2 * entry.heapIndex + 2;
+            int leftChildIndex = 2 * mainIndex + 1;
+            int rightChildIndex = 2 * mainIndex + 2;
 
             if (leftChildIndex < heap.size()) {
-                Entry leftChild = new Entry(heap.data.get(leftChildIndex).text);
-                leftChild.count = heap.data.get(leftChildIndex).count;
-                leftChild.heapIndex = heap.data.get(leftChildIndex).heapIndex;
-
-                candidatesHeap.add(leftChild);
-            }
+            Entry leftChild = new Entry(heap.data.get(leftChildIndex).text);
+            leftChild.count = heap.data.get(leftChildIndex).count;
+            leftChild.mainIndex = leftChildIndex;
+            candidatesHeap.add(leftChild);
+        }
 
             if (rightChildIndex < heap.size()) {
                 Entry rightChild = new Entry(heap.data.get(rightChildIndex).text);
                 rightChild.count = heap.data.get(rightChildIndex).count;
-                rightChild.heapIndex = heap.data.get(rightChildIndex).heapIndex;
-
+                rightChild.mainIndex = rightChildIndex;
                 candidatesHeap.add(rightChild);
-            }
-
-            return wordCount;
         }
+
+        return wordCount;
     }
+}
 
     // ------------------------------HeapTree---------------------------
     private class HeapTree {
@@ -332,15 +324,5 @@ public class LiveWordStats implements WordStats {
             return data.size();
         }
     }
-
-    /*
-     * private boolean isPriorAlphabetically(String word1, String word2){
-     * for(int i =0; i < Math.min(word1.length(), word2.length()); i++){
-     * if(word1.charAt(i) < word2.charAt(i)) return true;
-     * else if(word1.charAt(i) > word2.charAt(i)) return false;
-     * }
-     * return true;
-     * }
-     */
 
 }
