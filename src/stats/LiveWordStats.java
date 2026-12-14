@@ -1,5 +1,6 @@
 package stats;
 
+import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import ds.DynamicArray;
@@ -44,10 +45,12 @@ public class LiveWordStats implements WordStats {
     private int total;
     private Node root;
     private HeapTree heap;
+    private int modCount;
 
     public LiveWordStats() {
         size = 0;
         total = 0;
+        modCount = 0;
         root = new Node(null, null, -1);
         heap = new HeapTree();
     }
@@ -125,6 +128,7 @@ public class LiveWordStats implements WordStats {
                 }
             }
         }
+        modCount++;
         total++;
     }
 
@@ -157,6 +161,7 @@ public class LiveWordStats implements WordStats {
 
                     heap.downHeap(node.entry.heapIndex);
                 }
+                modCount++;
                 total--;
             }
 
@@ -202,7 +207,8 @@ public class LiveWordStats implements WordStats {
 
     private class OrderIterator implements Iterator<WordCount> {
         HeapTree candidatesHeap;
-
+        private int expectedModCount = modCount;
+        
         OrderIterator() {
             candidatesHeap = new HeapTree();
             if (heap.size() > 0) {
@@ -224,6 +230,8 @@ public class LiveWordStats implements WordStats {
 
         @Override
         public WordCount next() {
+            if(expectedModCount!= modCount) 
+            throw new ConcurrentModificationException();
             if (!hasNext())
             throw new NoSuchElementException("no more elements");
             Entry entry = candidatesHeap.data.get(0);
